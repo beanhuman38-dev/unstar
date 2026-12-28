@@ -1,0 +1,123 @@
+# unstar - self-pruning free-tier LLM control plane
+#
+# Copy this file to ~/.config/unstar/config.toml (or ./config.toml) and
+# paste your free API keys below. No credit card is required for any of these
+# providers, but you must sign up for each one to obtain a key.
+
+port = 8080
+sync_interval_mins = 30
+sync_opencode = true
+
+[constraints]
+strict_free_only = true
+require_tools = true
+min_context = 32768
+default_ttft_timeout_ms = 5000
+probe_concurrency = 4
+
+# ---------------------------------------------------------------------------
+# Providers
+# ---------------------------------------------------------------------------
+# Each [providers.<name>] block configures one upstream. `keys` supports
+# multi-key round-robin rotation. Set `enabled = false` to skip a provider.
+# `free_suffix` is matched against the model id (e.g. ":free" for OpenRouter
+# or "-free" for OpenCode Console) when strict_free_only is on.
+
+[providers.nvidia_nim]
+base_url = "https://integrate.api.nvidia.com/v1"
+keys = ["nvapi-YOUR_NVIDIA_NIM_KEY"]
+rpm = 60
+rpd = 1000
+free_suffix = ""
+ttft_timeout_ms = 5000
+enabled = true
+
+[providers.openrouter]
+base_url = "https://openrouter.ai/api/v1"
+keys = ["sk-or-v1-YOUR_OPENROUTER_KEY"]
+rpm = 20
+rpd = 500
+free_suffix = ":free"
+ttft_timeout_ms = 5000
+enabled = true
+
+[providers.cloudflare]
+base_url = "https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID/ai/v1"
+keys = ["YOUR_CLOUDFLARE_API_TOKEN"]
+rpm = 10
+rpd = 100
+free_suffix = ""
+ttft_timeout_ms = 8000
+enabled = true
+
+[providers.cohere]
+base_url = "https://api.cohere.ai/v1"
+keys = ["YOUR_COHERE_TRIAL_KEY"]
+rpm = 10
+rpd = 100
+free_suffix = ""
+ttft_timeout_ms = 5000
+enabled = true
+
+[providers.zai]
+base_url = "https://api.z.ai/api/v1"
+keys = ["YOUR_ZAI_KEY"]
+rpm = 5
+rpd = 50
+free_suffix = ""
+ttft_timeout_ms = 3000
+enabled = true
+
+[providers.fireworks]
+base_url = "https://api.fireworks.ai/inference/v1"
+keys = ["fw-YOUR_FIREWORKS_KEY"]
+rpm = 10
+rpd = 100
+free_suffix = ""
+ttft_timeout_ms = 5000
+enabled = true
+
+[providers.openconsole]
+base_url = "https://api.opencodeconsole.ai/v1"
+keys = ["YOUR_OPENCODE_CONSOLE_KEY"]
+rpm = 10
+rpd = 100
+free_suffix = "-free"
+ttft_timeout_ms = 5000
+enabled = true
+
+# Local Ollama (no key needed; leave keys empty)
+[providers.ollama]
+base_url = "http://localhost:11434/v1"
+keys = []
+rpm = 100
+rpd = 10000
+free_suffix = ""
+ttft_timeout_ms = 5000
+enabled = true
+
+# ---------------------------------------------------------------------------
+# Roles
+# ---------------------------------------------------------------------------
+# Each role selects among healthy models matching its constraints.
+
+[roles.boss]
+min_context = 32768
+preferred_providers = ["nvidia_nim", "openrouter", "fireworks"]
+require_reasoning = true
+
+[roles.manager]
+min_context = 32768
+preferred_providers = ["openrouter", "nvidia_nim", "fireworks"]
+
+[roles.specialist]
+min_context = 8192
+preferred_providers = ["fireworks", "openrouter", "nvidia_nim"]
+
+[roles.worker]
+min_context = 4096
+preferred_providers = ["ollama", "cloudflare", "cohere", "zai"]
+
+[roles.auto]
+min_context = 0
+preferred_providers = []
