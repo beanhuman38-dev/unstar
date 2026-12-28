@@ -1,0 +1,15 @@
+{
+  "name": "unstar-tests",
+  "version": "1.0.0",
+  "description": "Playwright tests for unstar Control Tower dashboard",
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "^1.48.0",
+    "playwright": "^1.48.0"
+  },
+  "scripts": {
+    "install": "npx playwright install chromium",
+    "test": "npx playwright test",
+    "test:ui": "npx playwright test --ui"
+  }
+}

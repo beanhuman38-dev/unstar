@@ -75,12 +75,27 @@ pub struct ProviderConfig {
     pub base_url: String,
     #[serde(default)]
     pub keys: Vec<String>,
+    /// User-friendly nickname/label (e.g. "My OpenRouter", "Work NVIDIA").
+    #[serde(default)]
+    pub nickname: Option<String>,
+    /// Tags/groups for organizing keys (e.g. "personal", "work").
+    #[serde(default)]
+    pub tags: Vec<String>,
     pub rpm: Option<u32>,
     pub rpd: Option<u32>,
     pub free_suffix: Option<String>,
+    /// Is this a temporary sandbox URL (Colab/ngrok tunnel) that should auto-clean?
+    #[serde(default)]
+    pub ephemeral: bool,
+    /// Unix timestamp when this provider expires (ephemeral only).
+    pub expires_at: Option<i64>,
+    /// Per-provider TTFT timeout override in ms.
     pub ttft_timeout_ms: Option<u64>,
     #[serde(default = "default_true")]
     pub enabled: bool,
+    /// Unix timestamp of last successful probe (passive piggybacking).
+    #[serde(default)]
+    pub last_verified: Option<i64>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]

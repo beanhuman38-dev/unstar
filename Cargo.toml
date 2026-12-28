@@ -1,6 +1,6 @@
 [package]
 name = "unstar"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 publish = false
 rust-version = "1.75"
@@ -8,7 +8,7 @@ rust-version = "1.75"
 [dependencies]
 axum = "0.7"
 tokio = { version = "1", features = ["full"] }
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "stream", "blocking"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "0.8"
@@ -21,10 +21,19 @@ futures = "0.3"
 bytes = "1"
 async-stream = "0.3"
 webbrowser = "0.8"
+url = "2.5"
+tokio-stream = "0.1"
+
+# Optional: Windows system tray + native WebView2 window (Phase 3)
+tray-icon = { version = "0.6", optional = true }
+wry = { version = "0.26", optional = true }
 
 [dev-dependencies]
 tokio-test = "0.4"
 tempfile = "3"
+
+[features]
+tray = ["tray-icon", "wry"]
 
 [profile.release]
 opt-level = 3

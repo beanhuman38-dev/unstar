@@ -3,7 +3,7 @@
 A dead-simple, free AI control panel for your laptop. Open it once, add your
 free API keys (or local Ollama) with a button, and it runs in the background
 continuously verifying which models actually work — no config files, no credit
-card required, <25 MB RAM, ~0% idle CPU.
+card required, <35 MB RAM, ~0% idle CPU.
 
 ## First time? Do this once
 
@@ -22,97 +22,113 @@ card required, <25 MB RAM, ~0% idle CPU.
 
 4. **Bookmark that page** — `Ctrl+D` — so you can open it anytime.
 
-5. **Click "+ Add API"** and add a provider:
-   - **Ollama (local, free, no key):** name `ollama`, base URL
-     `http://localhost:11434/v1`, check "This is a local Ollama instance"
-   - **OpenRouter (free tier):** name `openrouter`, base URL
-     `https://openrouter.ai/api/v1`, paste your key, free suffix `:free`
-   - **NVIDIA NIM, Cohere Trial, Z.ai, Fireworks, Cloudflare, OpenCode Console:**
-     same pattern — name, base URL, key
+5. **Click "+ Add API"** or use the **Quick Add** bar and paste:
+   - An API key (`sk-or-v1-…` for OpenRouter, `gsk_…` for Groq, `nvapi-…` for NVIDIA NIM)
+   - A local/sandbox URL (`http://localhost:11434/v1` for Ollama)
+
+   unstar auto-detects the provider and adds it in one click.
 
 6. **Keep the terminal window open** (minimize it if you want). `unstar` runs in
    the background testing your models. Close the terminal to stop it.
 
-That's it. The dashboard shows which models are live in real time. You can point
-OpenCode at `role/boss`, `role/specialist`, `role/worker`, or `role/auto` and it
-will only use verified, healthy models.
+That's it. The Control Tower shows which models are live in real time. You can
+point OpenCode at `role/boss`, `role/specialist`, `role/worker`, or `role/auto`
+and it will only use verified, healthy models.
 
-## Manual on/off switch
+## Control Tower Dashboard
 
-The dashboard has a **Probing: ON/OFF** toggle at the top right. Turn it OFF to
-pause model testing (useful if you're on a slow connection or want to stop API
-calls temporarily). Turn it back ON to resume. Your choice is saved, so it stays
-where you left it even if you refresh the page.
+Open `http://127.0.0.1:8080/dashboard` for the full control panel:
 
-## ⚠️ Important: Don't close the terminal window
+| Feature | What it does |
+|---|---|
+| **Quick Add Bar** | Paste any API key or URL — auto-detects provider |
+| **Bulk Import** | Click "Bulk Paste" to import many keys/URLs at once from a Google Doc or file |
+| **Live Routing Pulse** | Animated canvas showing live/down/cooldown models |
+| **Fuel Gauges** | Provider count, live models, down/outage at a glance |
+| **Area Charts** | TTFT latency and Tokens/Sec over time |
+| **Live Fleet Table** | Every model with status, speed pill, TTFT, quota, errors |
+| **Error Inspector** | "Why?" button translates errors to plain English |
+| **Request Ticker** | Recent routed calls, live updating |
+| **Dark/Light Mode** | Toggle in top-right |
+| **Auto-refresh** | Data refreshes every 10 seconds |
 
-`unstar` runs inside that terminal window. If you close it by accident, unstar
-stops and the dashboard will stop updating.
+## Make unstar start automatically on boot
 
-**To keep it running:** Minimize the terminal window instead of closing it.
-
-**If you close it by accident:** Just run `.\target\release\unstar.exe` again —
-it will pick up right where it left off, using your saved config.
-
-## Make unstar start automatically when you turn on your computer
-
-You don't need to open PowerShell every time. Here's the easiest way on Windows:
-
-### Option A: Startup folder (easiest)
-
+**Startup folder (easiest):**
 1. Press `Win + R`, type `shell:startup`, press Enter
-   *(this opens Windows' Startup folder)*
-2. Right-click inside that folder → **New → Shortcut**
-3. For "location", type the full path to unstar:
+2. Right-click → **New → Shortcut**
+3. Location: `C:\Users\Siddhant Satish\Desktop\unstar\target\release\unstar.exe`
+4. Name it `unstar`, click **Finish**
+
+**Start minimized (no terminal flash):**
+Create `unstar-start.bat` in the Startup folder:
+```bat
+@echo off
+cd /d "C:\Users\Siddhant Satish\Desktop\unstar"
+start "" /min target\release\unstar.exe
+```
+
+## Wire OpenCode
+
+Run in the terminal:
+```powershell
+.\target\release\unstar.exe wire opencode
+```
+
+This backs up and patches `~/.config/opencode/opencode.json` to add unstar
+(`http://127.0.0.1:8080/v1`) with `role/auto`, `role/boss`,
+`role/specialist`, and `role/worker`. In OpenCode, use those model names.
+
+## Bulk Import (many APIs at once)
+
+Got a Google Doc or text file full of API keys? unstar can import them all at
+once:
+
+### From the dashboard
+1. Open `http://127.0.0.1:8080/dashboard`
+2. Click **Bulk Paste** (next to "Detect & Add")
+3. Paste your list — one key or URL per line:
    ```
-   C:\Users\Siddhant Satish\Desktop\unstar\target\release\unstar.exe
+   sk-or-v1-abc123...
+   gsk_def456...
+   nvapi-ghi789...
+   http://localhost:11434/v1
+   OpenRouter: sk-or-v1-xyz...
+   Ollama: http://127.0.0.1:11434/v1
    ```
-4. Click **Next**, name it `unstar`, click **Finish**
+4. Click **Import All**
 
-Now every time you start your computer, unstar launches automatically and your
-dashboard is ready at `http://127.0.0.1:8080/dashboard`.
+You'll see per-line results: ✅ Added, ⚠️ Skipped (already exists), ❌ Error
+(unrecognized format). unstar then starts verifying all new models in the
+background.
 
-### Option B: Start minimized (no terminal window popping up)
+### From the command line
+Save your keys to a file (one per line), then run:
+```powershell
+.\target\release\unstar.exe import --file C:\path\to\apis.txt
+```
 
-If you don't want the black terminal window to flash on startup:
+### Supported formats per line
+- `sk-or-v1-…` → OpenRouter (`https://openrouter.ai/api/v1`, suffix `:free`)
+- `gsk_…` → Groq (`https://api.groq.com/openai/v1`)
+- `nvapi-…` → NVIDIA NIM (`https://integrate.api.nvidia.com/v1`)
+- `http://…` or `https://…` → Local/sandbox URL (no key needed)
+- `Name: key` or `Name: URL` → Custom provider name
 
-1. Press `Win + R`, type `shell:startup`, press Enter
-2. Right-click → **New → Text Document**, name it `unstar-start.bat`
-3. Right-click `unstar-start.bat` → **Edit** and paste:
-
-   ```bat
-   @echo off
-   cd /d "C:\Users\Siddhant Satish\Desktop\unstar"
-   start "" /min target\release\unstar.exe
-   ```
-
-4. Save and close. Now unstar starts minimized every time you boot.
-
-## What you see
-
-The dashboard is a live table:
-- 🟢 **Live** — model answered a test probe
-- 🔴 **Down** — model failed or returned an error
-- 🟡 **Cooldown** — model is temporarily slowed (rate limit)
-
-It refreshes every 15 seconds automatically.
-
-## No command line needed after setup
-
-Everything after step 1 happens in your browser:
-- Add / remove providers
-- Search and filter models
-- Dark / light mode
-- Watch status change in real time
+Blank lines and lines starting with `#` are ignored.
 
 ## Stopping unstar
 
 Press `Ctrl+C` in the terminal where it's running, or close that terminal
-window. If you set it to start automatically, remove the shortcut from the
-Startup folder to stop it from launching on boot.
+window. If auto-start is on, remove the shortcut from the Startup folder.
 
 ## Privacy
 
 Everything runs on your computer. Your API keys stay in
 `~/.config/unstar/config.toml` on your disk. The only internet traffic is to
 the providers **you** choose to add.
+
+## Binary
+
+Single static executable: `target/release/unstar.exe` (~4 MB).
+No Node, Python, Docker, or external runtime required.

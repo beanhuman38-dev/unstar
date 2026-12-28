@@ -118,7 +118,7 @@ mod tests {
     use super::*;
     use crate::config::{AppConfig, ProviderConfig, RoleConfig};
     use crate::state::{AppState, ModelInfo, ProviderState};
-    use std::sync::atomic::{AtomicBool, AtomicUsize};
+    use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize};
     use std::time::Instant;
 
     fn mk_state() -> AppState {
@@ -136,6 +136,9 @@ mod tests {
                 key_index: AtomicUsize::new(0),
                 daily_usage: Default::default(),
                 daily_reset: std::sync::Mutex::new(Instant::now()),
+                last_success: std::sync::Mutex::new(None),
+                remaining_requests: AtomicU64::new(0),
+                remaining_tokens: AtomicU64::new(0),
             },
         );
         state.providers.insert(
@@ -149,6 +152,9 @@ mod tests {
                 key_index: AtomicUsize::new(0),
                 daily_usage: Default::default(),
                 daily_reset: std::sync::Mutex::new(Instant::now()),
+                last_success: std::sync::Mutex::new(None),
+                remaining_requests: AtomicU64::new(0),
+                remaining_tokens: AtomicU64::new(0),
             },
         );
         state
@@ -161,13 +167,20 @@ mod tests {
                 id: id.into(),
                 provider: provider.into(),
                 upstream_id: id.into(),
+                base_url: "http://test".into(),
                 active: AtomicBool::new(active),
                 reason: None,
                 cooldown_until: None,
+                outage_reported: None,
                 context_length: 131072,
                 supports_tools: true,
                 avg_ttft_ms: ttft,
+                avg_tps: None,
+                remaining_requests: AtomicU64::new(0),
+                remaining_tokens: AtomicU64::new(0),
                 in_flight: AtomicUsize::new(inflight),
+                success_count: AtomicU64::new(0),
+                failure_count: AtomicU64::new(0),
             },
         );
     }
@@ -232,13 +245,20 @@ mod tests {
                 id: "prov_a/cold".into(),
                 provider: "prov_a".into(),
                 upstream_id: "cold".into(),
+                base_url: "http://test".into(),
                 active: AtomicBool::new(false),
                 reason: Some("timeout".into()),
                 cooldown_until: Some(now + std::time::Duration::from_secs(60)),
+                outage_reported: None,
                 context_length: 131072,
                 supports_tools: true,
                 avg_ttft_ms: Some(10.0),
+                avg_tps: None,
+                remaining_requests: AtomicU64::new(0),
+                remaining_tokens: AtomicU64::new(0),
                 in_flight: AtomicUsize::new(0),
+                success_count: AtomicU64::new(0),
+                failure_count: AtomicU64::new(0),
             },
         );
         role(&state, "boss", 0, vec!["prov_a".into()]);
